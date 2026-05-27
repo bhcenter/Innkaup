@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="description" content="Innkaupalisti app">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Innkaup">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>Innkaupalisti</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1c1c1e;
+    --surface2: #2c2c2e;
+    --border: rgba(255,255,255,0.08);
+    --text: #f5f5f5;
+    --muted: #8e8e93;
+    --accent: #30d158;
+    --accent-dim: rgba(48,209,88,0.15);
+    --danger: #ff453a;
+    --cat-mat: #30d158;
+    --cat-drykkir: #0a84ff;
+    --cat-hreinlaeti: #bf5af2;
+    --cat-heimilid: #ff9f0a;
+    --cat-annad: #636366;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif; overflow-x: hidden; }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 0 0 100px; min-height: 100vh; }
+
+  /* Header */
+  .topbar { position: sticky; top: 0; z-index: 10; background: rgba(15,15,15,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); padding: 16px 20px 12px; border-bottom: 0.5px solid var(--border); }
+  .topbar-row { display: flex; align-items: center; justify-content: space-between; }
+  .app-title { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+  .badge { background: var(--accent); color: #000; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; min-width: 28px; text-align: center; }
+  .badge.zero { background: var(--surface2); color: var(--muted); }
+
+  /* Filter pills */
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding: 10px 20px 0; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .pill { flex-shrink: 0; font-size: 13px; font-weight: 500; padding: 5px 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .pill.active { background: var(--text); color: var(--bg); border-color: transparent; }
+
+  /* Input area */
+  .input-area { padding: 16px 20px; }
+  .input-wrap { display: flex; gap: 8px; background: var(--surface); border-radius: var(--radius); padding: 10px 12px; border: 1px solid var(--border); align-items: center; }
+  .input-wrap input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 16px; min-width: 0; }
+  .input-wrap input::placeholder { color: var(--muted); }
+  .cat-toggle { display: flex; gap: 4px; }
+  .cat-dot-btn { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: all 0.15s; opacity: 0.4; flex-shrink: 0; }
+  .cat-dot-btn.sel { opacity: 1; transform: scale(1.15); border-color: rgba(255,255,255,0.5); }
+  .add-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.1s; }
+  .add-btn:active { transform: scale(0.9); }
+  .add-btn svg { width: 16px; height: 16px; stroke: #000; stroke-width: 2.5; fill: none; }
+
+  /* Sections */
+  .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 4px 20px 8px; }
+
+  /* Items */
+  .items-list { padding: 0 12px; display: flex; flex-direction: column; gap: 4px; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 12px 12px; background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); transition: all 0.2s; position: relative; overflow: hidden; }
+  .item.done { opacity: 0.4; }
+  .item.done .item-name { text-decoration: line-through; color: var(--muted); }
+
+  .check-ring { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.15s; }
+  .check-ring.checked { background: var(--accent); border-color: var(--accent); }
+  .check-ring svg { width: 12px; height: 12px; stroke: #000; stroke-width: 3; fill: none; opacity: 0; transition: opacity 0.1s; }
+  .check-ring.checked svg { opacity: 1; }
+
+  .item-color { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .item-name { flex: 1; font-size: 16px; font-weight: 400; }
+  
+  .qty-row { display: flex; align-items: center; gap: 6px; }
+  .qty-btn { width: 26px; height: 26px; border-radius: 50%; background: var(--surface2); border: none; color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; flex-shrink: 0; }
+  .qty-btn:active { transform: scale(0.9); }
+  .qty-num { font-size: 14px; color: var(--muted); min-width: 18px; text-align: center; }
+
+  .del-btn { width: 26px; height: 26px; background: transparent; border: none; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: all 0.15s; flex-shrink: 0; }
+  .del-btn:active { background: rgba(255,69,58,0.2); color: var(--danger); }
+
+  /* Empty */
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-size: 15px; }
+
+  /* Clear done */
+  .clear-row { padding: 12px 20px 0; text-align: right; }
+  .clear-btn { background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; text-decoration: underline; }
+
+  /* Bottom total bar */
+  .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(15,15,15,0.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 0.5px solid var(--border); padding: 12px 20px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+  .bottom-bar { left: 50%; transform: translateX(-50%); width: 100%; }
+  .total-text { font-size: 14px; color: var(--muted); }
+  .total-num { font-size: 22px; font-weight: 600; }
+
+  /* Install banner */
+  .install-banner { margin: 0 12px 8px; background: var(--accent-dim); border: 1px solid rgba(48,209,88,0.3); border-radius: var(--radius-sm); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .install-banner p { font-size: 13px; color: var(--accent); flex: 1; }
+  .install-btn { background: var(--accent); color: #000; font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 999px; border: none; cursor: pointer; white-space: nowrap; }
+  .install-banner.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-row">
+      <div class="app-title">🛒 Innkaup</div>
+      <div class="badge zero" id="badge">0</div>
+    </div>
+    <div class="filters" id="filters">
+      <button class="pill active" data-f="öll" onclick="setFilter('öll')">Öll</button>
+      <button class="pill" data-f="mat" onclick="setFilter('mat')">🥦 Matur</button>
+      <button class="pill" data-f="drykkir" onclick="setFilter('drykkir')">🧃 Drykkir</button>
+      <button class="pill" data-f="hreinlaeti" onclick="setFilter('hreinlaeti')">🧴 Hreinlæti</button>
+      <button class="pill" data-f="heimilid" onclick="setFilter('heimilid')">🏠 Heimilið</button>
+      <button class="pill" data-f="annad" onclick="setFilter('annad')">📦 Annað</button>
+    </div>
+  </div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <input type="text" id="item-input" placeholder="Bæta við vöru..." autocomplete="off" />
+      <div class="cat-toggle" id="cat-toggle">
+        <div class="cat-dot-btn sel" data-c="mat" style="background:var(--cat-mat)" onclick="selCat('mat')" title="Matur"></div>
+        <div class="cat-dot-btn" data-c="drykkir" style="background:var(--cat-drykkir)" onclick="selCat('drykkir')" title="Drykkir"></div>
+        <div class="cat-dot-btn" data-c="hreinlaeti" style="background:var(--cat-hreinlaeti)" onclick="selCat('hreinlaeti')" title="Hreinlæti"></div>
+        <div class="cat-dot-btn" data-c="heimilid" style="background:var(--cat-heimilid)" onclick="selCat('heimilid')" title="Heimilið"></div>
+        <div class="cat-dot-btn" data-c="annad" style="background:var(--cat-annad)" onclick="selCat('annad')" title="Annað"></div>
+      </div>
+      <button class="add-btn" onclick="addItem()" aria-label="Bæta við">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="install-banner hidden" id="install-banner">
+    <p>Settu appið á heimaskjá til að nota hvar sem er</p>
+    <button class="install-btn" id="install-btn" onclick="installApp()">Setja upp</button>
+    <button onclick="document.getElementById('install-banner').classList.add('hidden')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:0 4px;">×</button>
+  </div>
+
+  <div id="list-root"></div>
+</div>
+
+<div class="bottom-bar">
+  <span class="total-text">Samtals á lista</span>
+  <span class="total-num" id="total-count">0 vörur</span>
+</div>
+
+<script>
+const CATS = { mat:'var(--cat-mat)', drykkir:'var(--cat-drykkir)', hreinlaeti:'var(--cat-hreinlaeti)', heimilid:'var(--cat-heimilid)', annad:'var(--cat-annad)' };
+let items = [], filter = 'öll', selCatVal = 'mat', deferredPrompt = null;
+
+function load() {
+  try { items = JSON.parse(localStorage.getItem('bjarni_innkaup_v2') || '[]'); } catch(e) { items = []; }
+  if(items.length === 0) {
+    items = [
+      {id:1,name:'Mjólk',cat:'drykkir',qty:2,done:false},
+      {id:2,name:'Brauð',cat:'mat',qty:1,done:false},
+      {id:3,name:'Skyr',cat:'mat',qty:3,done:false},
+      {id:4,name:'Þvottaduft',cat:'heimilid',qty:1,done:false},
+    ];
+    save();
+  }
+}
+function save() { try { localStorage.setItem('bjarni_innkaup_v2', JSON.stringify(items)); } catch(e) {} render(); }
+
+function selCat(c) {
+  selCatVal = c;
+  document.querySelectorAll('.cat-dot-btn').forEach(b => b.classList.toggle('sel', b.dataset.c === c));
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.f === f));
+  render();
+}
+
+function addItem() {
+  const inp = document.getElementById('item-input');
+  const name = inp.value.trim();
+  if(!name) { inp.focus(); return; }
+  items.unshift({id: Date.now(), name, cat: selCatVal, qty:1, done:false});
+  inp.value = '';
+  inp.focus();
+  save();
+}
+
+function toggle(id) { const it=items.find(i=>i.id===id); if(it){it.done=!it.done;save();} }
+function chQty(id,d) { const it=items.find(i=>i.id===id); if(it){it.qty=Math.max(1,it.qty+d);save();} }
+function del(id) { items=items.filter(i=>i.id!==id); save(); }
+function clearDone() { items=items.filter(i=>!i.done); save(); }
+
+function catColor(c) { return CATS[c]||'var(--cat-annad)'; }
+
+function render() {
+  const vis = filter==='öll' ? items : items.filter(i=>i.cat===filter);
+  const pending = vis.filter(i=>!i.done);
+  const done = vis.filter(i=>i.done);
+  const totalPending = items.filter(i=>!i.done).length;
+
+  const badge = document.getElementById('badge');
+  badge.textContent = totalPending;
+  badge.className = 'badge' + (totalPending===0?' zero':'');
+
+  const tc = document.getElementById('total-count');
+  if(totalPending===0) tc.textContent = 'Allt keypt! 🎉';
+  else tc.textContent = totalPending + (totalPending===1?' vara':' vörur') + ' eftir';
+
+  let html = '';
+  if(pending.length===0 && done.length===0) {
+    html = `<div class="empty"><div class="empty-icon">🛍️</div><p>Listi er tómur — bættu við vöru</p></div>`;
+  }
+  if(pending.length>0) {
+    html += `<div class="section-title">Á að kaupa</div><div class="items-list">`;
+    pending.forEach(it => { html += itemHTML(it); });
+    html += `</div>`;
+  }
+  if(done.length>0) {
+    html += `<div class="section-title" style="margin-top:16px">Keypt</div><div class="items-list">`;
+    done.forEach(it => { html += itemHTML(it); });
+    html += `</div><div class="clear-row"><button class="clear-btn" onclick="clearDone()">Hreinsa keypt</button></div>`;
+  }
+
+  document.getElementById('list-root').innerHTML = html;
+}
+
+function itemHTML(it) {
+  const cc = catColor(it.cat);
+  return `<div class="item${it.done?' done':''}">
+    <div class="check-ring${it.done?' checked':''}" onclick="toggle(${it.id})" role="checkbox" aria-checked="${it.done}" aria-label="${it.name}">
+      <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="item-color" style="background:${cc}"></div>
+    <span class="item-name">${it.name}</span>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="chQty(${it.id},-1)" aria-label="Minnka">−</button>
+      <span class="qty-num">${it.qty}</span>
+      <button class="qty-btn" onclick="chQty(${it.id},1)" aria-label="Auka">+</button>
+    </div>
+    <button class="del-btn" onclick="del(${it.id})" aria-label="Eyða">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>`;
+}
+
+document.getElementById('item-input').addEventListener('keydown', e => { if(e.key==='Enter') addItem(); });
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.remove('hidden');
+});
+
+function installApp() {
+  if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{deferredPrompt=null; document.getElementById('install-banner').classList.add('hidden');}); }
+}
+
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+load();
+</script>
+</body>
+</html>
